@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>MangaBot — Chatbot MangaRent</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <div>
+        <h1>MangaBot</h1>
+        <p class="subtitle">Asisten Virtual Rental Komik MangaRent (OpenRouter AI)</p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-secondary" href="/api-docs" target="_blank" rel="noopener">Swagger Docs</a>
+        <span id="user-info" class="user-info" hidden></span>
+        <button id="login-btn" type="button" class="btn btn-primary">Login</button>
+        <button id="logout-btn" type="button" class="btn btn-secondary" hidden>Keluar</button>
+      </div>
+    </header>
+
+    <section class="quick-prompts" aria-label="Contoh pertanyaan cepat">
+      <button type="button" class="chip" data-prompt="Komik apa saja yang tersedia beserta harga sewa per harinya?">
+        Daftar komik &amp; harga
+      </button>
+      <button type="button" class="chip" data-prompt="Berapa biaya sewa One Piece selama 3 hari dan stok volumenya?">
+        Cek stok &amp; harga One Piece
+      </button>
+      <button type="button" class="chip" data-prompt="Cek riwayat sewa dan daftar wishlist saya saat ini.">
+        Cek riwayat sewa &amp; wishlist saya
+      </button>
+    </section>
+
+    <section id="chat-box" class="chat-box" role="log" aria-live="polite"></section>
+
+    <form id="chat-form" class="chat-form">
+      <input
+        id="chat-input"
+        type="text"
+        maxlength="500"
+        placeholder="Tanya katalog komik, stok, harga sewa, atau riwayat Anda..."
+        required
+      >
+      <button id="send-btn" type="submit" class="btn btn-primary">Kirim</button>
+    </form>
+  </main>
+
+  <!-- Modal Login memakai elemen native <dialog> -->
+  <dialog id="auth-dialog" closedby="any" aria-labelledby="auth-title">
+    <h1 id="auth-title">Login Akun MangaRent</h1>
+    <p class="dialog-hint">Opsional: login agar MangaBot bisa melihat riwayat sewa &amp; wishlist Anda.</p>
+    <form id="login-form" class="login-form">
+      <label for="login-email">Email</label>
+      <input id="login-email" type="email" autocomplete="email" required autofocus placeholder="member@mangarent.com">
+
+      <label for="login-password">Password</label>
+      <input id="login-password" type="password" autocomplete="current-password" required placeholder="member123">
+
+      <p id="login-error" class="error-text" role="alert"></p>
+
+      <div class="dialog-buttons">
+        <button type="button" id="cancel-login-btn" class="btn btn-secondary">Batal</button>
+        <button type="submit" id="submit-login-btn" class="btn btn-primary">Masuk</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
