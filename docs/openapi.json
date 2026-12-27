@@ -1,0 +1,385 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "MangaRent PWS REST API",
+    "version": "1.0.0",
+    "description": "REST API Project Akhir PWS (0149_MangaRent_PWS) dengan autentikasi JWT (access & refresh token), RBAC (admin & member), 5 fitur CRUDS, dan Chatbot OpenRouter."
+  },
+  "servers": [{ "url": "/api" }],
+  "tags": [
+    { "name": "Health" },
+    { "name": "Auth" },
+    { "name": "Genres" },
+    { "name": "Mangas" },
+    { "name": "Volumes" },
+    { "name": "Rentals" },
+    { "name": "Wishlists" },
+    { "name": "Chatbot" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "parameters": {
+      "IdParam": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "integer", "minimum": 1 }
+      },
+      "SearchQuery": {
+        "name": "q",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "string" },
+        "description": "Kata kunci pencarian"
+      }
+    },
+    "schemas": {
+      "ApiResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean" },
+          "message": { "type": "string" }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": ["nama", "email", "password"],
+        "properties": {
+          "nama": { "type": "string", "example": "Narendra Nabil" },
+          "email": { "type": "string", "example": "narendra@mangarent.com" },
+          "password": { "type": "string", "example": "rahasia123" },
+          "role": { "type": "string", "enum": ["admin", "member"], "default": "member" }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "example": "admin@mangarent.com" },
+          "password": { "type": "string", "example": "admin123" }
+        }
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "required": ["refreshToken"],
+        "properties": {
+          "refreshToken": { "type": "string" }
+        }
+      },
+      "GenreRequest": {
+        "type": "object",
+        "required": ["nama_genre"],
+        "properties": {
+          "nama_genre": { "type": "string", "example": "Romance" },
+          "deskripsi": { "type": "string", "example": "Komik bertema romansa." }
+        }
+      },
+      "MangaRequest": {
+        "type": "object",
+        "required": ["genre_id", "judul", "penulis", "harga_sewa"],
+        "properties": {
+          "genre_id": { "type": "integer", "example": 1 },
+          "judul": { "type": "string", "example": "Naruto" },
+          "penulis": { "type": "string", "example": "Masashi Kishimoto" },
+          "deskripsi": { "type": "string", "example": "Kisah ninja muda." },
+          "harga_sewa": { "type": "number", "example": 5000 },
+          "url_sampul": { "type": "string", "example": "/covers/naruto.jpeg" }
+        }
+      },
+      "VolumeRequest": {
+        "type": "object",
+        "required": ["manga_id", "nomor_volume", "stok"],
+        "properties": {
+          "manga_id": { "type": "integer", "example": 1 },
+          "nomor_volume": { "type": "integer", "example": 3 },
+          "stok": { "type": "integer", "example": 5 }
+        }
+      },
+      "RentalCreateRequest": {
+        "type": "object",
+        "required": ["volume_id", "durasi_hari"],
+        "properties": {
+          "volume_id": { "type": "integer", "example": 1 },
+          "durasi_hari": { "type": "integer", "example": 3 }
+        }
+      },
+      "RentalUpdateRequest": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "status": { "type": "string", "enum": ["Dipinjam", "Dikembalikan"], "example": "Dikembalikan" }
+        }
+      },
+      "WishlistCreateRequest": {
+        "type": "object",
+        "required": ["manga_id"],
+        "properties": {
+          "manga_id": { "type": "integer", "example": 2 },
+          "catatan": { "type": "string", "example": "Mau sewa akhir pekan" }
+        }
+      },
+      "WishlistUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "catatan": { "type": "string", "example": "Prioritas baca minggu depan" }
+        }
+      },
+      "ChatRequest": {
+        "type": "object",
+        "required": ["message"],
+        "properties": {
+          "message": { "type": "string", "example": "Komik apa saja yang tersedia dan berapa harga sewanya?" }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Cek koneksi server & PostgreSQL",
+        "security": [],
+        "responses": {
+          "200": { "description": "Terhubung", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Registrasi akun baru",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RegisterRequest" } } } },
+        "responses": {
+          "201": { "description": "Registrasi berhasil", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "400": { "description": "Validasi gagal", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Login untuk mendapatkan accessToken & refreshToken",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } } } },
+        "responses": {
+          "200": { "description": "Login berhasil", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "401": { "description": "Email/password salah", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Perbarui accessToken memakai refreshToken",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RefreshRequest" } } } },
+        "responses": {
+          "200": { "description": "Token diperbarui", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "401": { "description": "Refresh token tidak valid", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Hapus sesi refreshToken di database",
+        "security": [],
+        "requestBody": { "required": false, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RefreshRequest" } } } },
+        "responses": {
+          "200": { "description": "Logout berhasil", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } }
+        }
+      }
+    },
+    "/genres": {
+      "get": {
+        "tags": ["Genres"],
+        "summary": "Lihat & cari genre",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/SearchQuery" }],
+        "responses": { "200": { "description": "Daftar genre" }, "401": { "description": "Unauthorized" } }
+      },
+      "post": {
+        "tags": ["Genres"],
+        "summary": "Tambah genre (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GenreRequest" } } } },
+        "responses": { "201": { "description": "Berhasil ditambah" }, "403": { "description": "Khusus Admin" } }
+      }
+    },
+    "/genres/{id}": {
+      "put": {
+        "tags": ["Genres"],
+        "summary": "Ubah genre (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/IdParam" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GenreRequest" } } } },
+        "responses": { "200": { "description": "Berhasil diubah" }, "404": { "description": "Tidak ditemukan" } }
+      },
+      "delete": {
+        "tags": ["Genres"],
+        "summary": "Hapus genre (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/IdParam" }],
+        "responses": { "200": { "description": "Berhasil dihapus" }, "400": { "description": "Masih digunakan manga" } }
+      }
+    },
+    "/mangas": {
+      "get": {
+        "tags": ["Mangas"],
+        "summary": "Lihat, filter genre, & cari manga",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/SearchQuery" },
+          { "name": "genre_id", "in": "query", "required": false, "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Daftar manga" }, "401": { "description": "Unauthorized" } }
+      },
+      "post": {
+        "tags": ["Mangas"],
+        "summary": "Tambah manga (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MangaRequest" } } } },
+        "responses": { "201": { "description": "Berhasil ditambah" }, "403": { "description": "Khusus Admin" } }
+      }
+    },
+    "/mangas/{id}": {
+      "put": {
+        "tags": ["Mangas"],
+        "summary": "Ubah manga (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/IdParam" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MangaRequest" } } } },
+        "responses": { "200": { "description": "Berhasil diubah" }, "404": { "description": "Tidak ditemukan" } }
+      },
+      "delete": {
+        "tags": ["Mangas"],
+        "summary": "Hapus manga (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/IdParam" }],
+        "responses": { "200": { "description": "Berhasil dihapus" }, "404": { "description": "Tidak ditemukan" } }
+      }
+    },
+    "/volumes": {
+      "get": {
+        "tags": ["Volumes"],
+        "summary": "Lihat, filter manga, & cari volume",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "manga_id", "in": "query", "required": false, "schema": { "type": "integer" } },
+          { "$ref": "#/components/parameters/SearchQuery" }
+        ],
+        "responses": { "200": { "description": "Daftar volume" }, "401": { "description": "Unauthorized" } }
+      },
+      "post": {
+        "tags": ["Volumes"],
+        "summary": "Tambah volume & stok (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/VolumeRequest" } } } },
+        "responses": { "201": { "description": "Berhasil ditambah" }, "403": { "description": "Khusus Admin" } }
+      }
+    },
+    "/volumes/{id}": {
+      "put": {
+        "tags": ["Volumes"],
+        "summary": "Ubah volume & stok (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/IdParam" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/VolumeRequest" } } } },
+        "responses": { "200": { "description": "Berhasil diubah" }, "404": { "description": "Tidak ditemukan" } }
+      },
+      "delete": {
+        "tags": ["Volumes"],
+        "summary": "Hapus volume (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/IdParam" }],
+        "responses": { "200": { "description": "Berhasil dihapus" }, "404": { "description": "Tidak ditemukan" } }
+      }
+    },
+    "/rentals": {
+      "get": {
+        "tags": ["Rentals"],
+        "summary": "Lihat & cari transaksi sewa (Member: milik sendiri, Admin: semua)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/SearchQuery" }],
+        "responses": { "200": { "description": "Daftar transaksi sewa" }, "401": { "description": "Unauthorized" } }
+      },
+      "post": {
+        "tags": ["Rentals"],
+        "summary": "Buat transaksi sewa baru (stok otomatis berkurang 1)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RentalCreateRequest" } } } },
+        "responses": { "201": { "description": "Transaksi dibuat" }, "400": { "description": "Stok habis / input invalid" } }
+      }
+    },
+    "/rentals/{id}": {
+      "put": {
+        "tags": ["Rentals"],
+        "summary": "Ubah status Dipinjam/Dikembalikan (Admin, stok otomatis menyesuaikan)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/IdParam" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RentalUpdateRequest" } } } },
+        "responses": { "200": { "description": "Status diperbarui" }, "403": { "description": "Khusus Admin" } }
+      },
+      "delete": {
+        "tags": ["Rentals"],
+        "summary": "Hapus transaksi sewa (Admin, stok kembali bila masih Dipinjam)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/IdParam" }],
+        "responses": { "200": { "description": "Berhasil dihapus" }, "403": { "description": "Khusus Admin" } }
+      }
+    },
+    "/wishlists": {
+      "get": {
+        "tags": ["Wishlists"],
+        "summary": "Lihat & cari wishlist milik user yang login",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/SearchQuery" }],
+        "responses": { "200": { "description": "Daftar wishlist" }, "401": { "description": "Unauthorized" } }
+      },
+      "post": {
+        "tags": ["Wishlists"],
+        "summary": "Tambah manga ke wishlist",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WishlistCreateRequest" } } } },
+        "responses": { "201": { "description": "Berhasil ditambah" }, "400": { "description": "Sudah ada di wishlist" } }
+      }
+    },
+    "/wishlists/{id}": {
+      "put": {
+        "tags": ["Wishlists"],
+        "summary": "Ubah catatan wishlist milik sendiri",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/IdParam" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WishlistUpdateRequest" } } } },
+        "responses": { "200": { "description": "Catatan diperbarui" }, "404": { "description": "Tidak ditemukan" } }
+      },
+      "delete": {
+        "tags": ["Wishlists"],
+        "summary": "Hapus item wishlist milik sendiri",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/IdParam" }],
+        "responses": { "200": { "description": "Berhasil dihapus" }, "404": { "description": "Tidak ditemukan" } }
+      }
+    },
+    "/chat": {
+      "post": {
+        "tags": ["Chatbot"],
+        "summary": "Kirim pertanyaan ke MangaBot (OpenRouter + data live katalog; opsional Bearer Token)",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ChatRequest" } } } },
+        "responses": {
+          "200": { "description": "Balasan chatbot", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "400": { "description": "Pesan kosong" },
+          "503": { "description": "OPENROUTER_API_KEY belum diatur" }
+        }
+      }
+    }
+  }
+}
