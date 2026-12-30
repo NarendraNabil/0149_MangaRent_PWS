@@ -21,11 +21,13 @@ router.get('/health', async (req, res) => {
   }
 });
 
-// 1. Auth (Register, Login, Refresh Token, Logout)
+// 1. Auth (Register, Login, Refresh Token, Logout, API Key)
 router.post('/auth/register', authController.register);
 router.post('/auth/login', authController.login);
 router.post('/auth/refresh', authController.refresh);
 router.post('/auth/logout', authController.logout);
+router.get('/auth/api-key', verifyToken, authController.getApiKey);
+router.post('/auth/api-key/regenerate', verifyToken, authController.regenerateApiKey);
 
 // 2. Genres (CRUDS)
 router.get('/genres', verifyToken, genreController.getAll);

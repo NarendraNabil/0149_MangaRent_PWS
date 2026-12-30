@@ -12,7 +12,7 @@ Backend REST API dan Chatbot AI untuk sistem rental komik fisik **MangaRent** �
 ## Fitur Utama
 
 1. **Autentikasi JWT:** Register, Login, Access Token, Refresh Token, Logout (`bcryptjs` + `jsonwebtoken`).
-2. **Otorisasi Role (RBAC):** `admin` dan `member` (`verifyToken` & `requireAdmin`).
+2. **Otorisasi Role (RBAC):** `admin` dan `member` (`verifyToken` via JWT atau `x-api-key`, serta `requireAdmin`).
 3. **6 Entitas PostgreSQL Berelasi (Sequelize ORM):** `users`, `genres`, `mangas`, `volumes`, `rentals`, `wishlists`.
 4. **5 Fitur CRUDS Lengkap** (*Create, Read, Update, Delete, Search*):
    - **Genres** (`/api/genres`)
@@ -20,7 +20,7 @@ Backend REST API dan Chatbot AI untuk sistem rental komik fisik **MangaRent** �
    - **Volumes** (`/api/volumes`)
    - **Rentals** (`/api/rentals` — stok otomatis berkurang/bertambah)
    - **Wishlists** (`/api/wishlists`)
-5. **Dokumentasi Swagger / OpenAPI 3.0.3** (`/api-docs`) untuk uji coba seluruh 26 endpoint.
+5. **Dokumentasi Swagger / OpenAPI 3.0.3** (`/api-docs`) untuk uji coba seluruh 28 endpoint.
 6. **Bonus Chatbot AI + Tampilan Web UI:** `POST /api/chat` terhubung ke **OpenRouter** dengan data live dari database + tampilan web di `/`.
 
 ---
@@ -34,7 +34,7 @@ Backend REST API dan Chatbot AI untuk sistem rental komik fisik **MangaRent** �
 ├── middleware/      # Cek JWT (authMiddleware.js) & penanganan error (errorHandler.js)
 ├── controller/      # Logika bisnis tiap fitur + Chatbot OpenRouter
 ├── routes/
-│   └── api.js       # Daftar seluruh 26 endpoint REST API
+│   └── api.js       # Daftar seluruh 28 endpoint REST API
 ├── docs/            # Swagger UI (/api-docs) & spesifikasi openapi.json
 ├── public/          # Tampilan web Chatbot (index.html, style.css, app.js) & sampul komik
 ├── database/        # DDL PostgreSQL & seed data awal (npm run seed)
@@ -73,10 +73,10 @@ Backend REST API dan Chatbot AI untuk sistem rental komik fisik **MangaRent** �
 
 ---
 
-## Daftar Endpoint (26 Endpoint)
+## Daftar Endpoint (28 Endpoint)
 
 - **Health:** `GET /api/health`
-- **Auth:** `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout`
+- **Auth:** `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout`, `GET /api/auth/api-key`, `POST /api/auth/api-key/regenerate`
 - **Genres:** `GET /api/genres?q=`, `POST /api/genres`, `PUT /api/genres/:id`, `DELETE /api/genres/:id`
 - **Mangas:** `GET /api/mangas?q=&genre_id=`, `POST /api/mangas`, `PUT /api/mangas/:id`, `DELETE /api/mangas/:id`
 - **Volumes:** `GET /api/volumes?manga_id=&q=`, `POST /api/volumes`, `PUT /api/volumes/:id`, `DELETE /api/volumes/:id`

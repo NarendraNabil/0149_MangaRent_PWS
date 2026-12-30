@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { User } = require('../models');
@@ -12,7 +13,12 @@ function getRefreshSecret() {
   return process.env.JWT_REFRESH_SECRET || getAccessSecret();
 }
 
-// POST /api/auth/register — mendaftarkan akun baru (admin atau member)
+// Buat API Key unik untuk setiap user dengan awalan "mr_"
+function buatApiKey() {
+  return 'mr_' + crypto.randomBytes(16).toString('hex');
+}
+
+// POST /api/auth/register — mendaftarkan akun baru (admin atau member) + otomatis buat API Key
 async function register(req, res, next) {
   try {
     const { nama, email, password, role } = req.body || {};
@@ -38,25 +44,33 @@ async function register(req, res, next) {
     // Password di-hash dengan bcrypt sebelum disimpan ke database
     const hashedPassword = await bcrypt.hash(String(password), 10);
     const userRole = role === 'admin' ? 'admin' : 'member';
+    const apiKey = buatApiKey();
 
     const user = await User.create({
       nama: String(nama).trim(),
       email: cleanEmail,
       password: hashedPassword,
       role: userRole,
+      api_key: apiKey,
     });
 
     return res.status(201).json({
       success: true,
       message: 'Registrasi berhasil. Silakan login.',
-      data: { id: user.id, nama: user.nama, email: user.email, role: user.role },
+      data: {
+        id: user.id,
+        nama: user.nama,
+        email: user.email,
+        role: user.role,
+        api_key: user.api_key,
+      },
     });
   } catch (err) {
     return next(err);
   }
 }
 
-// POST /api/auth/login — cek email & password, lalu kirim accessToken + refreshToken
+// POST /api/auth/login — cek email & password, lalu kirim accessToken, refreshToken, dan apiKey
 async function login(req, res, next) {
   try {
     const { email, password } = req.body || {};
@@ -90,13 +104,14 @@ async function login(req, res, next) {
       expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
     });
 
-    // Simpan refresh token di database untuk validasi sesi
-    await user.update({ refresh_token: refreshToken });
+    // Pastikan user lama juga otomatis punya API Key
+    const apiKey = user.api_key || buatApiKey();
+    await user.update({ refresh_token: refreshToken, api_key: apiKey });
 
     return res.json({
       success: true,
       message: 'Login berhasil.',
-      data: { accessToken, refreshToken, user: dataUser },
+      data: { accessToken, refreshToken, apiKey, user: dataUser },
     });
   } catch (err) {
     return next(err);
@@ -154,4 +169,48 @@ async function logout(req, res, next) {
   }
 }
 
-module.exports = { register, login, refresh, logout };
+// GET /api/auth/api-key — melihat API Key milik user yang sedang login
+async function getApiKey(req, res, next) {
+  try {
+    const user = await User.findByPk(req.user.id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User tidak ditemukan.' });
+    }
+
+    // Jika belum punya API Key, buatkan otomatis
+    if (!user.api_key) {
+      await user.update({ api_key: buatApiKey() });
+    }
+
+    return res.json({
+      success: true,
+      message: 'API Key berhasil diambil.',
+      data: { api_key: user.api_key },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+// POST /api/auth/api-key/regenerate — membuat ulang (reset) API Key baru
+async function regenerateApiKey(req, res, next) {
+  try {
+    const user = await User.findByPk(req.user.id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User tidak ditemukan.' });
+    }
+
+    const apiKeyBaru = buatApiKey();
+    await user.update({ api_key: apiKeyBaru });
+
+    return res.json({
+      success: true,
+      message: 'API Key berhasil dibuat ulang.',
+      data: { api_key: apiKeyBaru },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+module.exports = { register, login, refresh, logout, getApiKey, regenerateApiKey };

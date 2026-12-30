@@ -1,34 +1,47 @@
 require('dotenv').config();
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const connectDatabase = require('../config/db');
 const { sequelize, User, Genre, Manga, Volume } = require('../models');
+
+function buatApiKey() {
+  return 'mr_' + crypto.randomBytes(16).toString('hex');
+}
 
 async function seed() {
   try {
     await connectDatabase();
 
-    // 1. Seed akun demo Admin & Member (idempoten)
+    // 1. Seed akun demo Admin & Member (idempoten) + API Key
     const adminHash = await bcrypt.hash('admin123', 10);
-    await User.findOrCreate({
+    const [adminUser] = await User.findOrCreate({
       where: { email: 'admin@mangarent.com' },
       defaults: {
         nama: 'Admin MangaRent',
         email: 'admin@mangarent.com',
         password: adminHash,
         role: 'admin',
+        api_key: buatApiKey(),
       },
     });
+    if (!adminUser.api_key) {
+      await adminUser.update({ api_key: buatApiKey() });
+    }
 
     const memberHash = await bcrypt.hash('member123', 10);
-    await User.findOrCreate({
+    const [memberUser] = await User.findOrCreate({
       where: { email: 'member@mangarent.com' },
       defaults: {
         nama: 'Narendra Member',
         email: 'member@mangarent.com',
         password: memberHash,
         role: 'member',
+        api_key: buatApiKey(),
       },
     });
+    if (!memberUser.api_key) {
+      await memberUser.update({ api_key: buatApiKey() });
+    }
 
     // 2. Seed 4 Genre utama
     const genreData = [

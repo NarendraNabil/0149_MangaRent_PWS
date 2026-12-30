@@ -7,6 +7,10 @@ const sendBtn = document.getElementById('send-btn');
 const loginBtn = document.getElementById('login-btn');
 const logoutBtn = document.getElementById('logout-btn');
 const userInfo = document.getElementById('user-info');
+const apikeyBar = document.getElementById('apikey-bar');
+const apikeyValue = document.getElementById('apikey-value');
+const copyApikeyBtn = document.getElementById('copy-apikey-btn');
+const regenApikeyBtn = document.getElementById('regen-apikey-btn');
 
 const authDialog = document.getElementById('auth-dialog');
 const loginForm = document.getElementById('login-form');
@@ -30,16 +34,20 @@ function perbaruiStatusLogin() {
   const token = localStorage.getItem('token');
   const nama = localStorage.getItem('user_nama');
   const role = localStorage.getItem('user_role');
+  const apiKey = localStorage.getItem('api_key');
 
   if (token && nama) {
     userInfo.textContent = `${nama} (${role})`;
     userInfo.hidden = false;
     logoutBtn.hidden = false;
     loginBtn.hidden = true;
+    apikeyValue.textContent = apiKey || '-';
+    apikeyBar.hidden = false;
   } else {
     userInfo.hidden = true;
     logoutBtn.hidden = true;
     loginBtn.hidden = false;
+    apikeyBar.hidden = true;
   }
 }
 
@@ -140,6 +148,7 @@ loginForm.addEventListener('submit', async (e) => {
     localStorage.setItem('token', json.data.accessToken);
     localStorage.setItem('user_nama', json.data.user.nama);
     localStorage.setItem('user_role', json.data.user.role);
+    localStorage.setItem('api_key', json.data.apiKey || '');
     perbaruiStatusLogin();
     authDialog.close('ok');
     tambahPesan('bot', `Halo ${json.data.user.nama}! Sekarang Anda bisa menanyakan riwayat sewa & wishlist Anda.`);
@@ -153,8 +162,45 @@ logoutBtn.addEventListener('click', () => {
   localStorage.removeItem('token');
   localStorage.removeItem('user_nama');
   localStorage.removeItem('user_role');
+  localStorage.removeItem('api_key');
   perbaruiStatusLogin();
   tambahPesan('bot', 'Anda sudah keluar. Chatbot kembali ke mode tamu.');
+});
+
+// Event salin API Key
+copyApikeyBtn.addEventListener('click', async () => {
+  const key = localStorage.getItem('api_key') || '';
+  if (!key) return;
+  try {
+    await navigator.clipboard.writeText(key);
+    copyApikeyBtn.textContent = 'Tersalin!';
+    setTimeout(() => { copyApikeyBtn.textContent = 'Salin'; }, 1500);
+  } catch (err) {
+    copyApikeyBtn.textContent = 'Gagal';
+  }
+});
+
+// Event buat ulang API Key -> POST /api/auth/api-key/regenerate
+regenApikeyBtn.addEventListener('click', async () => {
+  const token = localStorage.getItem('token');
+  if (!token) return;
+  regenApikeyBtn.disabled = true;
+  try {
+    const res = await fetch('/api/auth/api-key/regenerate', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const json = await res.json();
+    if (res.ok && json.success) {
+      localStorage.setItem('api_key', json.data.api_key);
+      perbaruiStatusLogin();
+      tambahPesan('bot', 'API Key baru berhasil dibuat. API Key lama sudah tidak berlaku.');
+    }
+  } catch (err) {
+    tambahPesan('bot', 'Gagal membuat ulang API Key.');
+  } finally {
+    regenApikeyBtn.disabled = false;
+  }
 });
 
 // Pesan sambutan awal saat halaman dibuka

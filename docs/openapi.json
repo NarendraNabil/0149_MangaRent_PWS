@@ -22,6 +22,12 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT"
+      },
+      "apiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key",
+        "description": "API Key milik user (diperoleh saat register/login atau GET /auth/api-key)"
       }
     },
     "parameters": {
@@ -194,6 +200,28 @@
         "requestBody": { "required": false, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RefreshRequest" } } } },
         "responses": {
           "200": { "description": "Logout berhasil", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } }
+        }
+      }
+    },
+    "/auth/api-key": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Lihat API Key milik user yang sedang login",
+        "security": [{ "bearerAuth": [] }, { "apiKeyAuth": [] }],
+        "responses": {
+          "200": { "description": "API Key berhasil diambil", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/auth/api-key/regenerate": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Buat ulang (reset) API Key baru milik user",
+        "security": [{ "bearerAuth": [] }, { "apiKeyAuth": [] }],
+        "responses": {
+          "200": { "description": "API Key baru berhasil dibuat", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "401": { "description": "Unauthorized" }
         }
       }
     },

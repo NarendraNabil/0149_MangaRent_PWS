@@ -34,6 +34,11 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.TEXT,
         allowNull: true,
       },
+      api_key: {
+        type: DataTypes.STRING(100),
+        allowNull: true,
+        unique: true,
+      },
     },
     {
       tableName: 'users',

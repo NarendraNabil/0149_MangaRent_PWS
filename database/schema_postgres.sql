@@ -22,7 +22,8 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(100) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
     role enum_users_role NOT NULL DEFAULT 'member',
-    refresh_token TEXT NULL
+    refresh_token TEXT NULL,
+    api_key VARCHAR(100) UNIQUE NULL
 );
 
 -- 2. Tabel genres

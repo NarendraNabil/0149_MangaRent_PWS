@@ -64,7 +64,7 @@ test('Chatbot UI, Swagger, OpenAPI parity (26 endpoint), JWT, RBAC, dan validasi
       .flatMap(([p, ops]) => Object.keys(ops).map((m) => `${m} ${p}`))
       .sort();
     assert.deepEqual(documented, actual);
-    assert.equal(documented.length, 26);
+    assert.equal(documented.length, 28);
 
     // Pastikan seluruh $ref di openapi.json valid
     const verifyRefs = (node) => {
@@ -78,7 +78,7 @@ test('Chatbot UI, Swagger, OpenAPI parity (26 endpoint), JWT, RBAC, dan validasi
     verifyRefs(spec);
 
     // 3. Endpoint terproteksi harus mengembalikan 401 tanpa Bearer token
-    for (const p of ['/api/genres', '/api/mangas', '/api/volumes', '/api/rentals', '/api/wishlists']) {
+    for (const p of ['/api/auth/api-key', '/api/genres', '/api/mangas', '/api/volumes', '/api/rentals', '/api/wishlists']) {
       const res = await fetch(`${base}${p}`);
       assert.equal(res.status, 401, `Expected 401 for ${p}`);
     }
